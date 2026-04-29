@@ -76,3 +76,23 @@ async def get_feed(
     } for post in posts]
 
     return { "posts": post_data }
+
+
+@app.delete("/posts/{post_id}")
+async def delete_post(
+    post_id: str,
+    session: AsyncSession = Depends(get_async_session)
+):
+    try:
+        post_uuid = uuid.UUID(post_id)
+        result = await session.execute(select(Post).where(Post.id == post_uuid))
+        post = result.scalar_one_or_none()
+        if not post:
+            raise HTTPException(status_code=404, detail="Post not found")
+        
+        # imagekit.files.delete(file_id=post.file_name)
+        await session.delete(post)
+        await session.commit()
+        return {"success": True, "detail": "Post deleted successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
